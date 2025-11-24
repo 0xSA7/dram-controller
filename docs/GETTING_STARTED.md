@@ -32,7 +32,7 @@ brew install icarus-verilog gtkwave
 
 ### Step 2: Clone the Repository
 ```bash
-git clone https://github.com/YOUR_USERNAME/dram-controller.git
+git clone https://github.com/0xSA7/dram-controller.git
 cd dram-controller
 ```
 
@@ -257,8 +257,8 @@ Solution: Check sim_output/ directory exists and has write permissions
 ## Getting Help
 
 - 📖 Check the [Documentation](../README.md)
-- 🐛 Report [Issues](https://github.com/YOUR_USERNAME/dram-controller/issues)
-- 💬 Start a [Discussion](https://github.com/YOUR_USERNAME/dram-controller/discussions)
+- 🐛 Report [Issues](https://github.com/0xSA7/dram-controller/issues)
+- 💬 Start a [Discussion](https://github.com/0xSA7/dram-controller/discussions)
 - 📧 Contact maintainers
 
 ---

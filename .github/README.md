@@ -56,5 +56,5 @@ To modify CI/CD:
 
 Add to README.md:
 ```markdown
-![CI Status](https://github.com/YOUR_USERNAME/dram-controller/workflows/Verilog%20CI/badge.svg)
+![CI Status](https://github.com/0xSA7/dram-controller/workflows/Verilog%20CI/badge.svg)
 ```
