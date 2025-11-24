@@ -1,0 +1,90 @@
+name: Verilog CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  lint:
+    name: Lint Verilog Files
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Install Verilator
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y verilator
+    
+    - name: Lint RTL files
+      run: |
+        verilator --lint-only -Wall \
+          -Irtl/utils \
+          rtl/utils/address_decoder.v \
+          rtl/utils/timing_generator.v \
+          rtl/core/refresh_controller.v \
+          rtl/core/dram_fsm.v \
+          rtl/core/dram_command_generator.v \
+          rtl/dram_controller_top.v \
+          --top-module dram_controller_top || true
+
+  simulate:
+    name: Run Simulation
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Install Icarus Verilog
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y iverilog
+    
+    - name: Run Simulation
+      run: |
+        cd scripts
+        chmod +x simulate.sh
+        ./simulate.sh
+    
+    - name: Check for VCD output
+      run: |
+        if [ -f sim_output/dram_controller.vcd ]; then
+          echo "✅ VCD file generated successfully"
+          ls -lh sim_output/dram_controller.vcd
+        else
+          echo "❌ VCD file not found"
+          exit 1
+        fi
+    
+    - name: Upload simulation artifacts
+      uses: actions/upload-artifact@v3
+      if: always()
+      with:
+        name: simulation-results
+        path: |
+          sim_output/*.vcd
+          sim_output/*.vvp
+        retention-days: 7
+
+  build-docs:
+    name: Build Documentation
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Check documentation
+      run: |
+        echo "Checking documentation files..."
+        test -f README.md
+        test -f docs/architecture.md
+        test -f CONTRIBUTING.md
+        test -f CHANGELOG.md
+        echo "✅ All documentation files present"
+    
+    - name: Validate markdown
+      uses: actionslint/markdownlint@v1
+      continue-on-error: true

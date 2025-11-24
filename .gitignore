@@ -1,0 +1,49 @@
+# .gitignore - DRAM Controller Project
+*.png
+# Simulation outputs
+sim_output/
+*.vvp
+*.vcd
+*.lxt
+*.fst
+
+# Compiled binaries
+*.exe
+*.out
+*.o
+*.so
+*.dll
+
+# Tool-specific files
+*.log
+*.rpt
+*.wdb
+
+# Waveform files (keep in sim_output only)
+# GTKWave session/config files
+*.gtkw
+*.sav
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor and IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.cproject
+.settings/
+
+# Backup files
+*.bak
+*.backup
+*~
+
+# Temporary files
+*.tmp
+*.temp
