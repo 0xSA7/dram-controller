@@ -1,5 +1,5 @@
 # DRAM Controller
-[![FreePalestine.Dev](https://freepalestine.dev/badge?t=d&u=0&r=1)](https://freepalestine.dev)
+[![FreePalestine.Dev](https://freepalestine.dev/badge?t=d&u=0&r=1)](https://freepalestine.dev) [![FreePalestine.Dev](https://freepalestine.dev/header/1)](https://freepalestine.dev)
 A modular Verilog SDRAM controller (v2.0.0) implementing read/write/refresh with configurable timing and clean architecture. Designed for testability, maintainability, and production use.
 
 Key features
