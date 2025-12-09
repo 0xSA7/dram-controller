@@ -1,0 +1,131 @@
+[*]
+[*] GTKWave Analyzer v3.3.100 (w)1999-2019 BSI
+[*] Mon Dec 09 00:00:00 2025
+[*]
+[dumpfile] "E:\Projects\dram-controller\dram-controller\sim_output\dram_controller.vcd"
+[dumpfile_mtime] "Mon Dec 09 00:00:00 2025"
+[dumpfile_size] 0
+[savefile] "E:\Projects\dram-controller\dram-controller\sim_output\dram_controller.gtkw"
+[timestart] 0
+[size] 1920 1080
+[pos] -1 -1
+*-16.0 60000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[treeopen] dram_controller_tb.
+[treeopen] dram_controller_tb.dut.
+[sst_width] 250
+[signals_width] 300
+[sst_expanded] 1
+[sst_vpaned_height] 500
+
+@200
+-System Signals
+@28
+dram_controller_tb.clk
+dram_controller_tb.rst_n
+@200
+-
+
+@800200
+-CPU Interface
+@28
+dram_controller_tb.cpu_ready
+dram_controller_tb.cpu_busy
+dram_controller_tb.cpu_data_valid
+dram_controller_tb.cpu_read_req
+dram_controller_tb.cpu_write_req
+@22
+dram_controller_tb.cpu_addr[23:0]
+@23
+dram_controller_tb.cpu_data_in[15:0]
+@22
+dram_controller_tb.cpu_data_out[15:0]
+@1000200
+-CPU Interface
+
+@800200
+-Address Decoding
+@22
+dram_controller_tb.dut.bank_addr[1:0]
+dram_controller_tb.dut.row_addr[12:0]
+dram_controller_tb.dut.col_addr[8:0]
+@23
+dram_controller_tb.dut.bank_addr_latched[1:0]
+@22
+dram_controller_tb.dut.row_addr_latched[12:0]
+dram_controller_tb.dut.col_addr_latched[8:0]
+@1000200
+-Address Decoding
+
+@800200
+-FSM Control
+@22
+dram_controller_tb.dut.fsm_state[3:0]
+@28
+dram_controller_tb.dut.latch_address
+dram_controller_tb.dut.capture_read_data
+@1000200
+-FSM Control
+
+@800200
+-FSM Commands
+@28
+dram_controller_tb.dut.cmd_activate
+dram_controller_tb.dut.cmd_read
+dram_controller_tb.dut.cmd_write
+dram_controller_tb.dut.cmd_precharge
+dram_controller_tb.dut.cmd_refresh
+@1000200
+-FSM Commands
+
+@800200
+-Refresh Control
+@28
+dram_controller_tb.cpu_refresh_active
+dram_controller_tb.dut.refresh_pending
+dram_controller_tb.dut.refresh_ack
+@22
+dram_controller_tb.dut.refresh_row[12:0]
+@1000200
+-Refresh Control
+
+@800200
+-Timing Control
+@22
+dram_controller_tb.dut.timing_select[2:0]
+@28
+dram_controller_tb.dut.load_timing
+dram_controller_tb.dut.count_enable
+dram_controller_tb.dut.timing_done
+@22
+dram_controller_tb.dut.timing_counter_value[7:0]
+@1000200
+-Timing Control
+
+@800200
+-DRAM Interface (Command Bus)
+@28
+dram_controller_tb.dram_cs_n
+dram_controller_tb.dram_ras_n
+dram_controller_tb.dram_cas_n
+dram_controller_tb.dram_we_n
+dram_controller_tb.dram_cke
+@1000200
+-DRAM Interface (Command Bus)
+
+@800200
+-DRAM Interface (Address/Data)
+@22
+dram_controller_tb.dram_ba[1:0]
+dram_controller_tb.dram_addr[12:0]
+@23
+dram_controller_tb.dram_dq[15:0]
+@28
+dram_controller_tb.dut.dq_output_enable
+@1000200
+-DRAM Interface (Address/Data)
+
+@200
+-
+
+[pattern_trace] 1
+[pattern_trace] 0

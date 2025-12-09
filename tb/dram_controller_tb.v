@@ -25,6 +25,7 @@ module dram_controller_tb;
     // Parameters
     // ========================================================================
     parameter CLK_PERIOD = 10;  // 10ns = 100MHz
+    parameter BANK_ADDR_WIDTH = 2;
     parameter ROW_ADDR_WIDTH = 13;
     parameter COL_ADDR_WIDTH = 9;
     parameter DATA_WIDTH = 16;
@@ -36,7 +37,7 @@ module dram_controller_tb;
     reg rst_n;
     
     // CPU interface
-    reg [ROW_ADDR_WIDTH+COL_ADDR_WIDTH-1:0] cpu_addr;
+    reg [BANK_ADDR_WIDTH+ROW_ADDR_WIDTH+COL_ADDR_WIDTH-1:0] cpu_addr;
     reg [DATA_WIDTH-1:0] cpu_data_in;
     wire [DATA_WIDTH-1:0] cpu_data_out;
     reg cpu_read_req;
@@ -47,6 +48,7 @@ module dram_controller_tb;
     wire cpu_refresh_active;
     
     // DRAM interface
+    wire [1:0] dram_ba;
     wire [ROW_ADDR_WIDTH-1:0] dram_addr;
     wire [DATA_WIDTH-1:0] dram_dq;
     wire dram_ras_n;
@@ -74,6 +76,7 @@ module dram_controller_tb;
     // DUT Instantiation
     // ========================================================================
     dram_controller_top #(
+        .BANK_ADDR_WIDTH(BANK_ADDR_WIDTH),
         .ROW_ADDR_WIDTH(ROW_ADDR_WIDTH),
         .COL_ADDR_WIDTH(COL_ADDR_WIDTH),
         .DATA_WIDTH(DATA_WIDTH),
@@ -90,6 +93,7 @@ module dram_controller_tb;
         .cpu_busy(cpu_busy),
         .cpu_data_valid(cpu_data_valid),
         .cpu_refresh_active(cpu_refresh_active),
+        .dram_ba(dram_ba),
         .dram_addr(dram_addr),
         .dram_dq(dram_dq),
         .dram_ras_n(dram_ras_n),
@@ -140,7 +144,7 @@ module dram_controller_tb;
     
     // Task: Write data to DRAM
     task write_data;
-        input [ROW_ADDR_WIDTH+COL_ADDR_WIDTH-1:0] addr;
+        input [BANK_ADDR_WIDTH+ROW_ADDR_WIDTH+COL_ADDR_WIDTH-1:0] addr;
         input [DATA_WIDTH-1:0] data;
     begin
         test_count = test_count + 1;
@@ -167,7 +171,7 @@ module dram_controller_tb;
     
     // Task: Read data from DRAM
     task read_data;
-        input [ROW_ADDR_WIDTH+COL_ADDR_WIDTH-1:0] addr;
+        input [BANK_ADDR_WIDTH+ROW_ADDR_WIDTH+COL_ADDR_WIDTH-1:0] addr;
         input [DATA_WIDTH-1:0] expected_data;
         reg [DATA_WIDTH-1:0] read_value;
     begin
@@ -223,29 +227,45 @@ module dram_controller_tb;
         // Reset DUT
         reset_dut();
         
-        // Test 1: Write operation
-        write_data(22'h12345, 16'hABCD);
+        // Test 1: Write operation (Bank 0, Row 0x123, Col 0x45)
+        write_data(24'h012345, 16'hABCD);
         
         // Test 2: Read back written data
-        read_data(22'h12345, 16'hABCD);
+        read_data(24'h012345, 16'hABCD);
         
-        // Test 3: Different address write
-        write_data(22'h54321, 16'h1234);
+        // Test 3: Different bank write (Bank 1, Row 0x543, Col 0x21)
+        write_data(24'h554321, 16'h1234);
         
         // Test 4: Read different address
-        read_data(22'h54321, 16'h1234);
+        read_data(24'h554321, 16'h1234);
         
-        // Test 5: Sequential writes
-        $display("\n[%0t] === Sequential Write Test ===", $time);
-        write_data(22'h00100, 16'hAAAA);
-        write_data(22'h00101, 16'hBBBB);
-        write_data(22'h00102, 16'hCCCC);
+        // Test 5: Page Hit Test - Same row, different columns (Bank 0, Row 0x100)
+        $display("\n[%0t] === Page Hit Test (Same Row Access) ===", $time);
+        write_data(24'h010000, 16'hAAAA);  // Bank 0, Row 0x100, Col 0x00
+        write_data(24'h010001, 16'hBBBB);  // Bank 0, Row 0x100, Col 0x01 (PAGE HIT!)
+        write_data(24'h010002, 16'hCCCC);  // Bank 0, Row 0x100, Col 0x02 (PAGE HIT!)
         
-        // Test 6: Sequential reads
-        $display("\n[%0t] === Sequential Read Test ===", $time);
-        read_data(22'h00100, 16'hAAAA);
-        read_data(22'h00101, 16'hBBBB);
-        read_data(22'h00102, 16'hCCCC);
+        // Test 6: Sequential reads (should all be page hits)
+        $display("\n[%0t] === Page Hit Read Test ===", $time);
+        read_data(24'h010000, 16'hAAAA);   // PAGE HIT
+        read_data(24'h010001, 16'hBBBB);   // PAGE HIT
+        read_data(24'h010002, 16'hCCCC);   // PAGE HIT
+        
+        // Test 7: Page Miss Test - Different row (Bank 0, Row 0x200)
+        $display("\n[%0t] === Page Miss Test (Different Row) ===", $time);
+        write_data(24'h020000, 16'hDDDD);  // Bank 0, Row 0x200 (PAGE MISS - row change)
+        read_data(24'h020000, 16'hDDDD);
+        
+        // Test 8: Multi-bank test - No page miss between different banks
+        $display("\n[%0t] === Multi-Bank Test ===", $time);
+        write_data(24'h030000, 16'h1111);  // Bank 0, Row 0x300
+        write_data(24'h430000, 16'h2222);  // Bank 1, Row 0x300 (different bank)
+        write_data(24'h830000, 16'h3333);  // Bank 2, Row 0x300
+        write_data(24'hC30000, 16'h4444);  // Bank 3, Row 0x300
+        read_data(24'h030000, 16'h1111);
+        read_data(24'h430000, 16'h2222);
+        read_data(24'h830000, 16'h3333);
+        read_data(24'hC30000, 16'h4444);
         
         // Test 7: Observe refresh cycle
         $display("\n[%0t] === Refresh Cycle Test ===", $time);
