@@ -39,6 +39,7 @@ module dram_command_generator #(
     input wire cmd_refresh,
     
     // Address inputs
+    input wire [1:0] bank_addr,
     input wire [ROW_ADDR_WIDTH-1:0] row_addr,
     input wire [COL_ADDR_WIDTH-1:0] col_addr,
     
@@ -47,6 +48,7 @@ module dram_command_generator #(
     input wire write_enable,
     
     // DRAM interface outputs
+    output reg [1:0] dram_ba,
     output reg [ROW_ADDR_WIDTH-1:0] dram_addr,
     output reg dram_ras_n,
     output reg dram_cas_n,
@@ -78,6 +80,7 @@ module dram_command_generator #(
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             // Reset all DRAM signals to inactive/safe state
+            dram_ba <= 2'b00;
             dram_ras_n <= 1'b1;
             dram_cas_n <= 1'b1;
             dram_we_n <= 1'b1;
@@ -105,6 +108,7 @@ module dram_command_generator #(
                 dram_ras_n <= 1'b0;
                 dram_cas_n <= 1'b1;
                 dram_we_n <= 1'b1;
+                dram_ba <= bank_addr;   // Select target bank
                 dram_addr <= row_addr;  // Latch row address
             end
             
@@ -113,6 +117,7 @@ module dram_command_generator #(
                 dram_ras_n <= 1'b1;
                 dram_cas_n <= 1'b0;
                 dram_we_n <= 1'b1;
+                dram_ba <= bank_addr;  // Select target bank
                 // Column address (padded to row width)
                 dram_addr <= {{(ROW_ADDR_WIDTH-COL_ADDR_WIDTH){1'b0}}, col_addr};
             end
@@ -122,6 +127,7 @@ module dram_command_generator #(
                 dram_ras_n <= 1'b1;
                 dram_cas_n <= 1'b0;
                 dram_we_n <= 1'b0;
+                dram_ba <= bank_addr;  // Select target bank
                 // Column address (padded to row width)
                 dram_addr <= {{(ROW_ADDR_WIDTH-COL_ADDR_WIDTH){1'b0}}, col_addr};
             end

@@ -39,6 +39,10 @@ module dram_fsm #(
     output reg cpu_busy,
     output reg cpu_data_valid,
     
+    // Address inputs for page hit detection
+    input wire [1:0] req_bank_addr,
+    input wire [12:0] req_row_addr,
+    
     // Refresh controller interface
     input wire refresh_pending,
     output reg refresh_active,
@@ -87,6 +91,12 @@ module dram_fsm #(
     reg operation_is_read;
     reg operation_is_write;
     
+    // --- Open Row Tracking (Page Hit/Miss Detection) ---
+    reg row_open;              // 1 = A row is currently open in a bank
+    reg [1:0] active_bank;     // The bank with an open row
+    reg [12:0] active_row;     // The row currently open
+    reg miss_req;              // 1 = Precharging due to page miss
+    
     // Timing select constants
     localparam SEL_T_RCD = 3'd0;
     localparam SEL_T_RP  = 3'd1;
@@ -100,6 +110,10 @@ module dram_fsm #(
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             current_state <= STATE_IDLE;
+            row_open <= 1'b0;
+            active_bank <= 2'b00;
+            active_row <= 13'b0;
+            miss_req <= 1'b0;
         end else begin
             current_state <= next_state;
         end
@@ -124,6 +138,57 @@ module dram_fsm #(
     end
     
     // ========================================================================
+    // Open Row Tracking Logic
+    // ========================================================================
+    // Track which bank and row is currently active for page hit detection
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            row_open <= 1'b0;
+            active_bank <= 2'b00;
+            active_row <= 13'b0;
+            miss_req <= 1'b0;
+        end else begin
+            case (current_state)
+                STATE_IDLE: begin
+                    // Detect page miss scenario
+                    if ((cpu_read_req || cpu_write_req) && row_open) begin
+                        if ((req_bank_addr != active_bank) || (req_row_addr != active_row)) begin
+                            miss_req <= 1'b1;  // Mark as page miss
+                        end
+                    end else begin
+                        miss_req <= 1'b0;
+                    end
+                end
+                
+                STATE_ACTIVATE: begin
+                    // Mark row as open when ACTIVATE command is issued
+                    row_open <= 1'b1;
+                    active_bank <= req_bank_addr;
+                    active_row <= req_row_addr;
+                    miss_req <= 1'b0;
+                end
+                
+                STATE_PRECHARGE: begin
+                    // After precharge completes, mark row as closed
+                    if (timing_done) begin
+                        row_open <= 1'b0;
+                        miss_req <= 1'b0;
+                    end
+                end
+                
+                STATE_REFRESH: begin
+                    // Refresh closes all rows
+                    row_open <= 1'b0;
+                end
+                
+                default: begin
+                    // Maintain current state
+                end
+            endcase
+        end
+    end
+    
+    // ========================================================================
     // Next State Logic
     // ========================================================================
     always @(*) begin
@@ -132,11 +197,33 @@ module dram_fsm #(
         
         case (current_state)
             STATE_IDLE: begin
-                // Priority: Refresh > Read/Write requests
+                // Priority 1: Refresh (must close open row first)
                 if (refresh_pending) begin
-                    next_state = STATE_REFRESH;
-                end else if (cpu_read_req || cpu_write_req) begin
-                    next_state = STATE_ACTIVATE;
+                    if (row_open) begin
+                        next_state = STATE_PRECHARGE;  // Close row before refresh
+                    end else begin
+                        next_state = STATE_REFRESH;
+                    end
+                end 
+                // Priority 2: CPU Read/Write requests
+                else if (cpu_read_req || cpu_write_req) begin
+                    // Scenario A: Page Hit (same bank and row already open)
+                    if (row_open && (req_bank_addr == active_bank) && (req_row_addr == active_row)) begin
+                        // Skip ACTIVATE, go directly to read/write
+                        if (cpu_read_req) begin
+                            next_state = STATE_READ_CAS;
+                        end else begin
+                            next_state = STATE_WRITE_CAS;
+                        end
+                    end
+                    // Scenario B: Page Miss (different row or bank open)
+                    else if (row_open) begin
+                        next_state = STATE_PRECHARGE;  // Close old row first
+                    end
+                    // Scenario C: Cold Start (no row open)
+                    else begin
+                        next_state = STATE_ACTIVATE;
+                    end
                 end
             end
             
@@ -169,7 +256,8 @@ module dram_fsm #(
             end
             
             STATE_READ_DATA: begin
-                next_state = STATE_PRECHARGE;
+                // Return to IDLE, keep row open for potential page hit
+                next_state = STATE_IDLE;
             end
             
             STATE_WRITE_CAS: begin
@@ -180,13 +268,21 @@ module dram_fsm #(
             
             STATE_WRITE_DATA: begin
                 if (timing_done) begin
-                    next_state = STATE_PRECHARGE;
+                    // Return to IDLE, keep row open for potential page hit
+                    next_state = STATE_IDLE;
                 end
             end
             
             STATE_PRECHARGE: begin
                 if (timing_done) begin
-                    next_state = STATE_IDLE;
+                    // Determine next state based on why we precharged
+                    if (refresh_pending) begin
+                        next_state = STATE_REFRESH;  // Go to refresh
+                    end else if (cpu_read_req || cpu_write_req) begin
+                        next_state = STATE_ACTIVATE;  // Open new row for pending operation
+                    end else begin
+                        next_state = STATE_IDLE;
+                    end
                 end
             end
             

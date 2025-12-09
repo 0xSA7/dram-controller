@@ -21,7 +21,6 @@ sim_output/
 
 # Waveform files (keep in sim_output only)
 # GTKWave session/config files
-*.gtkw
 *.sav
 
 # OS-specific files

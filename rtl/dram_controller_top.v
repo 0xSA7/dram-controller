@@ -24,6 +24,7 @@
 
 module dram_controller_top #(
     // Address and data configuration
+    parameter BANK_ADDR_WIDTH = 2,  // 2-bit bank address (4 banks)
     parameter ROW_ADDR_WIDTH = `ROW_ADDR_WIDTH_DEFAULT,
     parameter COL_ADDR_WIDTH = `COL_ADDR_WIDTH_DEFAULT,
     parameter DATA_WIDTH = `DATA_WIDTH_DEFAULT,
@@ -49,7 +50,7 @@ module dram_controller_top #(
     // ========================================================================
     // CPU Interface
     // ========================================================================
-    input wire [ROW_ADDR_WIDTH+COL_ADDR_WIDTH-1:0] cpu_addr,
+    input wire [BANK_ADDR_WIDTH+ROW_ADDR_WIDTH+COL_ADDR_WIDTH-1:0] cpu_addr,
     input wire [DATA_WIDTH-1:0] cpu_data_in,
     output wire [DATA_WIDTH-1:0] cpu_data_out,
     input wire cpu_read_req,
@@ -62,6 +63,7 @@ module dram_controller_top #(
     // ========================================================================
     // DRAM Interface
     // ========================================================================
+    output wire [1:0] dram_ba,
     output wire [ROW_ADDR_WIDTH-1:0] dram_addr,
     inout wire [DATA_WIDTH-1:0] dram_dq,
     output wire dram_ras_n,
@@ -76,8 +78,10 @@ module dram_controller_top #(
     // ========================================================================
     
     // Address decoder outputs
+    wire [1:0] bank_addr;
     wire [ROW_ADDR_WIDTH-1:0] row_addr;
     wire [COL_ADDR_WIDTH-1:0] col_addr;
+    wire [1:0] bank_addr_latched;
     wire [ROW_ADDR_WIDTH-1:0] row_addr_latched;
     wire [COL_ADDR_WIDTH-1:0] col_addr_latched;
     
@@ -114,6 +118,7 @@ module dram_controller_top #(
     // Module Instantiation: Address Decoder
     // ========================================================================
     address_decoder #(
+        .BANK_ADDR_WIDTH(BANK_ADDR_WIDTH),
         .ROW_ADDR_WIDTH(ROW_ADDR_WIDTH),
         .COL_ADDR_WIDTH(COL_ADDR_WIDTH)
     ) u_address_decoder (
@@ -121,8 +126,10 @@ module dram_controller_top #(
         .rst_n(rst_n),
         .cpu_addr(cpu_addr),
         .latch_enable(latch_address),
+        .bank_addr(bank_addr),
         .row_addr(row_addr),
         .col_addr(col_addr),
+        .bank_addr_reg(bank_addr_latched),
         .row_addr_reg(row_addr_latched),
         .col_addr_reg(col_addr_latched)
     );
@@ -179,6 +186,9 @@ module dram_controller_top #(
         .cpu_ready(cpu_ready),
         .cpu_busy(cpu_busy),
         .cpu_data_valid(cpu_data_valid),
+        // Address inputs for page hit detection
+        .req_bank_addr(bank_addr),
+        .req_row_addr(row_addr),
         // Refresh interface
         .refresh_pending(refresh_pending),
         .refresh_active(cpu_refresh_active),
@@ -218,12 +228,14 @@ module dram_controller_top #(
         .cmd_precharge(cmd_precharge),
         .cmd_refresh(cmd_refresh),
         // Address inputs
+        .bank_addr(bank_addr_latched),
         .row_addr(row_addr_latched),
         .col_addr(col_addr_latched),
         // Write data
         .write_data(cpu_data_in),
         .write_enable(cmd_write),
         // DRAM outputs
+        .dram_ba(dram_ba),
         .dram_addr(dram_addr),
         .dram_ras_n(dram_ras_n),
         .dram_cas_n(dram_cas_n),
